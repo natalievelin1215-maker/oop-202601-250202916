@@ -20,10 +20,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 
 ## A-01: batas waktu bentrok
 - Pertanyaan: 09:00-11:00 dan 11:00-13:00 pada aset yang sama bentrok atau tidak?
-- Keputusan: (isi)
-- Alasan: (isi)
-- Dampak ke kode: (isi)
-- Tes yang membuktikan: (isi)
+- Keputusan: Tidak bentrok (interval setengah-terbuka `[mulai, selesai)`).
+- Alasan: Aset yang selesai dipinjam tepat pukul 11:00 dianggap sudah bebas untuk peminjaman berikutnya yang dimulai pada pukul 11:00 tanpa harus menyisakan jeda. Kondisi tumpang tindih hanya terjadi jika `baru.mulai < ada.selesai` dan `ada.mulai < baru.selesai`.
+- Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman baru)` pada `core/src/main/java/id/ac/upb/asetpinjam/jadwal/JadwalPeminjaman.java`.
+- Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai` dan `BatasBentrokTest.mulaiSamaDenganSelesaiUrutanTerbalik` pada `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/BatasBentrokTest.java`.
 
 ## Asumsi lain
 
