@@ -25,6 +25,13 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman baru)` pada `core/src/main/java/id/ac/upb/asetpinjam/jadwal/JadwalPeminjaman.java`.
 - Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai` dan `BatasBentrokTest.mulaiSamaDenganSelesaiUrutanTerbalik` pada `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/BatasBentrokTest.java`.
 
+## A-07: status ditolak/dibatalkan pada jadwal dan diajukan pada kuota
+- Pertanyaan: Apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal? Apakah DIAJUKAN dihitung dalam kuota?
+- Keputusan: Peminjaman berstatus `DITOLAK` dan `DIBATALKAN` **tidak lagi menempati jadwal** (tidak menyebabkan bentrok). Status `DIAJUKAN` **tidak dihitung** dalam kuota laptop; hanya status aktif `DISETUJUI` dan `DIPINJAM` yang dihitung.
+- Alasan: Pengajuan yang ditolak atau dibatalkan berarti aset batal digunakan sehingga slot waktu tersebut harus terbuka bagi peminjam lain. Sementara itu, status `DIAJUKAN` masih berupa permohonan yang belum disetujui petugas sehingga belum mengikat kuota aktif peminjam.
+- Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman)` dan `JadwalPeminjaman.ajukan(Peminjaman)` di `core/src/main/java/id/ac/upb/asetpinjam/jadwal/JadwalPeminjaman.java`.
+- Tes yang membuktikan: `AturanStatusJadwalTest.peminjamanDitolakTidakMenempatiJadwal`, `AturanStatusJadwalTest.peminjamanDibatalkanTidakMenempatiJadwal`, dan `AturanStatusJadwalTest.statusDiajukanBelumDihitungDalamKuotaLaptop` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanStatusJadwalTest.java`.
+
 ## Asumsi lain
 
 ## A-08: Rumus Denda Progresif
