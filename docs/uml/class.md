@@ -1,6 +1,6 @@
 # Class Diagram Sistem Aset-Pinjam
 
-Berikut adalah diagram kelas UML yang merepresentasikan struktur aktual dari kode sumber sistem Aset-Pinjam. Diagram mencakup paket, kelas abstrak, antarmuka (*interface*), *enumeration*, atribut, method berserta tipe dan visibilitasnya, serta relasi (*inheritance*, *realization*, *aggregation*, dan *dependency*) beserta kardinalitasnya (*multiplicity*).
+Berikut  adalah diagram kelas UML yang merepresentasikan struktur aktual dari kode sumber sistem Aset-Pinjam. Diagram mencakup paket, kelas abstrak, antarmuka (*interface*), *enumeration*, atribut, method berserta tipe dan visibilitasnya, serta relasi (*inheritance*, *realization*, *aggregation*, dan *dependency*) beserta kardinalitasnya (*multiplicity*).
 
 ``` mermaid
 classDiagram
