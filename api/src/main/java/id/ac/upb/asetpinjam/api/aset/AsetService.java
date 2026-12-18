@@ -1,12 +1,13 @@
 package id.ac.upb.asetpinjam.api.aset;
 
+import id.ac.upb.asetpinjam.api.common.HasilHalaman;
 import id.ac.upb.asetpinjam.factory.AsetFactory;
 import id.ac.upb.asetpinjam.model.Aset;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
 /**
- * Minggu 12: logika aplikasi di antara controller dan repository.
+ * Minggu 12-13: logika aplikasi di antara controller dan repository.
  * Gunakan AsetFactory dari modul core untuk membuat objek aset (jangan membuat sendiri per jenis di sini).
  */
 @Service
@@ -19,8 +20,8 @@ public class AsetService {
     }
 
     /**
-     * TODO minggu 12: buat aset dari permintaan lalu simpan.
-     * Minggu 13: kode yang sudah ada melempar AsetSudahAdaException.
+     * Minggu 12-13: buat aset dari permintaan lalu simpan;
+     * kode yang sudah ada melempar AsetSudahAdaException.
      */
     public AsetResponse buat(AsetRequest permintaan) {
         if (permintaan == null) {
@@ -28,25 +29,33 @@ public class AsetService {
         }
         String[] atribut = petakanAtribut(permintaan);
         Aset aset = AsetFactory.buat(permintaan.jenis(), permintaan.kode(), permintaan.nama(), atribut);
+        if (repository.cariByKode(aset.getKode()).isPresent()) {
+            throw new AsetSudahAdaException(aset.getKode());
+        }
         repository.simpan(aset);
         return AsetResponse.dari(aset);
     }
 
-    /** TODO minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
+    /** Minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
     public AsetResponse cari(String kode) {
         Aset aset = repository.cariByKode(kode)
                 .orElseThrow(() -> new AsetTidakDitemukanException(kode));
         return AsetResponse.dari(aset);
     }
 
-    /** TODO minggu 12. */
+    /** Minggu 12. */
     public List<AsetResponse> semua() {
         return repository.semua().stream()
                 .map(AsetResponse::dari)
                 .toList();
     }
 
-    /** TODO minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
+    /** Minggu 13: mengembalikan daftar aset terbungkus dalam HasilHalaman generik. */
+    public HasilHalaman<AsetResponse> halaman(int halaman, int ukuran) {
+        return HasilHalaman.dariDaftar(semua(), halaman, ukuran);
+    }
+
+    /** Minggu 12: tidak ketemu melempar AsetTidakDitemukanException. */
     public void hapus(String kode) {
         if (!repository.hapus(kode)) {
             throw new AsetTidakDitemukanException(kode);

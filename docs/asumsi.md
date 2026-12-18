@@ -54,3 +54,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Alasan: Field milik jenis aset lain pada `AsetRequest` memang wajar bernilai `null` pada payload JSON, sehingga hanya atribut sesuai `jenis` yang diteruskan ke `AsetFactory` dan kegagalan tetap ditangani seragam dengan `IllegalArgumentException`.
 - Dampak ke kode: `AsetService.buat` dan `AsetService.petakanAtribut` di `api/src/main/java/id/ac/upb/asetpinjam/api/aset/AsetService.java`.
 - Tes yang membuktikan: `AsetRequestPemetaanTest` di `api/src/test/java/id/ac/upb/asetpinjam/api/mahasiswa/AsetRequestPemetaanTest.java`.
+
+## A-11: Anotasi Validasi Jakarta untuk Atribut Bergantung Jenis pada AsetRequest
+- Pertanyaan: Anotasi validasi Jakarta mana yang dipasang pada `AsetRequest` untuk atribut yang bergantung pada jenis (`kapasitas`, `spesifikasi`, `nomorInventaris`, `laboratorium`, `tingkatRisiko`)?
+- Keputusan: Anotasi wajib keberadaan (`@NotNull`, `@NotBlank`) hanya dipasang pada field universal (`jenis`, `kode`, `nama`). Field yang bergantung pada jenis hanya diberi batas panjang `@Size(max = ...)` (yang membolehkan `null`), sedangkan kewajiban pengisian dan batas nilai per jenis (seperti `kapasitas > 0` untuk `RUANG`) divalidasi oleh `AsetFactory` dan konstruktor model (melempar `IllegalArgumentException` -> HTTP 400 lewat `GlobalExceptionHandler`).
+- Alasan: Karena `AsetRequest` menampung seluruh atribut gabungan dalam satu DTO, memberi `@NotNull`/`@NotBlank` langsung pada `kapasitas` atau `spesifikasi` akan menggagalkan pembuatan jenis aset lain.
+- Dampak ke kode: `AsetRequest.java`, `AsetController.buat` (`@Valid`), dan `GlobalExceptionHandler.java`.
+- Tes yang membuktikan: `ValidasiDanGenerikTest.atributKhususJenisLainBolehNullTetapiWajibUntukJenisnyaA11` di `api/src/test/java/id/ac/upb/asetpinjam/api/mahasiswa/ValidasiDanGenerikTest.java`.
