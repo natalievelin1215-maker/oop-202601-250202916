@@ -40,3 +40,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Alasan: Memberikan masa tarif normal pada minggu pertama (hari 1-7), kemudian meningkatkan beban denda secara proporsional dan progresif agar peminjam segera mengembalikan aset, serta menjamin nilai denda tidak pernah turun dan pada hari ke-30 dipastikan lebih mahal dari denda flat.
 - Dampak ke kode: Kelas `DendaProgresif.java` (metode `hitung`).
 - Tes yang membuktikan: `Minggu05AbstraksiTest.dendaProgresifMemenuhiSyaratMinimal` dan `PatternDanStrategiTest.layananDendaDapatMenggantiStrategiDanMembuktikanBatasHariKetujuhA08` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/PatternDanStrategiTest.java`.
+
+## A-09: Pemetaan Hierarki Aset ke Satu Tabel dan Join Peminjam di DAO
+- Pertanyaan: Bagaimana cara memetakan hierarki `Aset` (`Ruang`, `Laptop`, `AlatLab`) ke tabel database serta cara memuat `Peminjam` pada `JdbcPeminjamanDAO`?
+- Keputusan: Mempertahankan strategi **Single Table Inheritance** sesuai skema `sql/schema.sql` (tabel tunggal `aset` dengan kolom diskriminator `jenis` dan kolom atribut spesifik nullable: `kapasitas`, `spesifikasi`, `nomor_inventaris`, `laboratorium`, `tingkat_risiko`). Pada `JdbcPeminjamanDAO.cariById`, data `peminjam` dimuat melalui `JOIN peminjam` dalam satu query, kemudian koneksi ditutup sebelum memuat `Aset` lewat `AsetDAO.cariByKode`.
+- Alasan: Skema single-table menghindari join kompleks saat memuat daftar seluruh aset, cocok dengan `AsetFactory.buat(...)` untuk merekonstruksi subclass dari kolom `jenis`, dan menutup `Connection` sebelum memanggil `AsetDAO` mencegah penahanan dua koneksi bersamaan.
+- Dampak ke kode: `JdbcAsetDAO` dan `JdbcPeminjamanDAO` di `core/src/main/java/id/ac/upb/asetpinjam/dao/`.
+- Tes yang membuktikan: `Minggu11DaoTest` (saat `DB_URL` tersedia) dan `DaoUnitTest` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/DaoUnitTest.java`.
