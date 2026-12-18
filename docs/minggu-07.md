@@ -32,6 +32,6 @@ Jalankan: `bash scripts/uji.sh` (atau `.\scripts\uji.ps1` di PowerShell).
 
 ## Pengumpulan
 
-- Commit dengan format `minggu-07: ringkasan`.
+- Commit dengan format`.
 - Isi `catatan/minggu-07.md` dari `catatan/_template.md`, termasuk bagian **Penggunaan AI**.
 - Bukti penilaian: CI hijau pada commit terakhir sebelum tenggat.

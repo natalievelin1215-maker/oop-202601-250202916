@@ -47,3 +47,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Alasan: Skema single-table menghindari join kompleks saat memuat daftar seluruh aset, cocok dengan `AsetFactory.buat(...)` untuk merekonstruksi subclass dari kolom `jenis`, dan menutup `Connection` sebelum memanggil `AsetDAO` mencegah penahanan dua koneksi bersamaan.
 - Dampak ke kode: `JdbcAsetDAO` dan `JdbcPeminjamanDAO` di `core/src/main/java/id/ac/upb/asetpinjam/dao/`.
 - Tes yang membuktikan: `Minggu11DaoTest` (saat `DB_URL` tersedia) dan `DaoUnitTest` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/DaoUnitTest.java`.
+
+## A-10: Pemetaan AsetRequest ke Atribut AsetFactory (Penanganan Null)
+- Pertanyaan: Bagaimana cara memetakan `AsetRequest` (yang memuat field gabungan seluruh jenis aset dan bisa bernilai `null`) ke parameter varargs `AsetFactory.buat(...)`?
+- Keputusan: `AsetService.petakanAtribut` memvalidasi `permintaan != null` dan `permintaan.jenis() != null` terlebih dahulu (melempar `IllegalArgumentException`, bukan `NullPointerException`), lalu memilih hanya field milik jenis terkait menggunakan `switch (permintaan.jenis())`. Untuk `RUANG`, `Integer kapasitas` yang `null` diteruskan sebagai `null` (bukan string `"null"` lewat `String.valueOf`) agar pesan error validasi dari `AsetFactory` tetap akurat.
+- Alasan: Field milik jenis aset lain pada `AsetRequest` memang wajar bernilai `null` pada payload JSON, sehingga hanya atribut sesuai `jenis` yang diteruskan ke `AsetFactory` dan kegagalan tetap ditangani seragam dengan `IllegalArgumentException`.
+- Dampak ke kode: `AsetService.buat` dan `AsetService.petakanAtribut` di `api/src/main/java/id/ac/upb/asetpinjam/api/aset/AsetService.java`.
+- Tes yang membuktikan: `AsetRequestPemetaanTest` di `api/src/test/java/id/ac/upb/asetpinjam/api/mahasiswa/AsetRequestPemetaanTest.java`.
