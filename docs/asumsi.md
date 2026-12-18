@@ -25,6 +25,41 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: `JadwalPeminjaman.bentrok(Peminjaman baru)` pada `core/src/main/java/id/ac/upb/asetpinjam/jadwal/JadwalPeminjaman.java`.
 - Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai` dan `BatasBentrokTest.mulaiSamaDenganSelesaiUrutanTerbalik` pada `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/BatasBentrokTest.java`.
 
+## A-02: pembulatan keterlambatan (1 menit atau 25 jam)
+- Pertanyaan: Bagaimana denda dihitung bila terlambat 1 menit atau 25 jam? (Sistem hanya mengenal hari bulat pada `hitungDenda`.)
+- Keputusan: Dibulatkan ke atas (*ceiling*) per kelipatan 24 jam (1.440 menit): `(menitTerlambat + 1439) / 1440`. Terlambat 1 menit dihitung 1 hari; terlambat 25 jam dihitung 2 hari; tidak terlambat (`<= 0` menit) dihitung 0 hari.
+- Alasan: Mendorong kedisiplinan pengembalian tepat waktu serta selaras dengan batas harian `hitungDenda(int hariTerlambat)` yang tidak mengenal pecahan hari.
+- Dampak ke kode: `PeminjamanService.hitungHariTerlambat` pada `api/src/main/java/id/ac/upb/asetpinjam/api/peminjaman/PeminjamanService.java`.
+- Tes yang membuktikan: `PeminjamanApiTest.pembulatanKeterlambatanSatuMenitDanDuaPuluhLimaJamA02` di `api/src/test/java/id/ac/upb/asetpinjam/api/mahasiswa/PeminjamanApiTest.java`.
+
+## A-03: meminjam aset yang sama dua kali pada hari yang sama
+- Pertanyaan: Bolehkah satu peminjam meminjam aset yang sama dua kali pada hari yang sama?
+- Keputusan: **Diperbolehkan**, selama kedua rentang waktu peminjaman tidak bentrok (`JadwalPeminjaman.bentrok == false`) dan kuota laptop tidak terlampaui bila aset berupa laptop.
+- Alasan: Pembatasan berbasis irisan jadwal dan kuota aktif sudah cukup mencegah konflik pemakaian maupun monopoli perangkat.
+- Dampak ke kode: `JadwalPeminjaman.ajukan` di `core/src/main/java/id/ac/upb/asetpinjam/jadwal/JadwalPeminjaman.java`.
+- Tes yang membuktikan: `AturanAmbiguLengkapTest.peminjamSamaBolehMeminjamAsetSamaDuaKaliDiHariSamaJikaTidakBentrokA03` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanAmbiguLengkapTest.java`.
+
+## A-04: tanggungan kerusakan aset tanpa saksi saat kembali
+- Pertanyaan: Siapa menanggung biaya bila kondisi aset saat kembali lebih buruk dan tidak ada saksi?
+- Keputusan: Peminjam terakhir yang tercatat pada transaksi pengembalian menanggung biaya perbaikan/kerusakan, dan sistem memperbarui kondisi aset saat pengembalian; bila menjadi `RUSAK_BERAT`, status aset berubah menjadi `RUSAK` dan `bisaDipinjam()` otomatis `false`.
+- Alasan: Akuntabilitas dicatat berdasarkan serah terima terakhir (saat dipinjam aset tervalidasi `bisaDipinjam()`), sekaligus mencegah aset rusak berat dipinjamkan ke pengguna berikutnya.
+- Dampak ke kode: `Aset.bisaDipinjam` di `core` dan `PeminjamanService.kembalikan` di `api`.
+- Tes yang membuktikan: `AturanAmbiguLengkapTest.asetRusakBeratSaatKembaliTidakBisaDipinjamLagiA04` di `core/.../mahasiswa/` dan `PeminjamanApiTest.pengembalianDenganKondisiRusakBeratMengubahStatusAsetA04` di `api/.../mahasiswa/`.
+
+## A-05: pengajuan disetujui tetapi aset rusak sebelum serah terima
+- Pertanyaan: Apa yang terjadi pada pengajuan yang sudah disetujui bila aset dinyatakan rusak sebelum serah terima?
+- Keputusan: Serah terima (`pinjam`) **ditolak** apabila kondisi aset menjadi `RUSAK_BERAT` atau status aset tidak tersedia (`!aset.bisaDipinjam()`). Status pengajuan tetap `DISETUJUI` dan dapat dibatalkan (`DIBATALKAN`) sesuai transisi yang sah.
+- Alasan: Mencegah serah terima aset yang tidak layak pakai dan tetap menjaga aturan perpindahan status (`DISETUJUI -> DIBATALKAN`).
+- Dampak ke kode: `PeminjamanService.pinjam` dan `PeminjamanService.batalkan` di `api/src/main/java/id/ac/upb/asetpinjam/api/peminjaman/PeminjamanService.java`.
+- Tes yang membuktikan: `AturanAmbiguLengkapTest.pengajuanDisetujuiBisaDibatalkanJikaAsetRusakBeratA05` di `core/.../mahasiswa/` dan `PeminjamanApiTest.serahTerimaDitolakBilaAsetRusakBeratSebelumPinjamA05` di `api/.../mahasiswa/`.
+
+## A-06: pembatalan mendadak dan pembatalan dari status DIAJUKAN
+- Pertanyaan: Apakah pembatalan mendadak (kurang dari 1 jam sebelum mulai) dikenai sanksi? Bolehkah DIAJUKAN langsung DIBATALKAN?
+- Keputusan: Pembatalan mendadak tidak dikenai sanksi denda finansial (hanya melepas jadwal bila berstatus `DIBATALKAN`). Status `DIAJUKAN` **tidak boleh** langsung diubah ke `DIBATALKAN`; sesuai tabel pasti `docs/aturan-bisnis.md`, `DIAJUKAN` hanya bisa menuju `DISETUJUI` atau `DITOLAK`.
+- Alasan: Mematuhi kontrak mesin status pasti di `docs/aturan-bisnis.md` dan `Minggu09ExceptionTest`, sambil menjaga keterbukaan slot waktu melalui `A-07`.
+- Dampak ke kode: `Peminjaman.ubahStatus` di `core/src/main/java/id/ac/upb/asetpinjam/model/Peminjaman.java`.
+- Tes yang membuktikan: `AturanAmbiguLengkapTest.diajukanTidakBolehLangsungDibatalkanTetapiDisetujuiBolehDibatalkanA06` di `core/src/test/java/id/ac/upb/asetpinjam/mahasiswa/AturanAmbiguLengkapTest.java`.
+
 ## A-07: status ditolak/dibatalkan pada jadwal dan diajukan pada kuota
 - Pertanyaan: Apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal? Apakah DIAJUKAN dihitung dalam kuota?
 - Keputusan: Peminjaman berstatus `DITOLAK` dan `DIBATALKAN` **tidak lagi menempati jadwal** (tidak menyebabkan bentrok). Status `DIAJUKAN` **tidak dihitung** dalam kuota laptop; hanya status aktif `DISETUJUI` dan `DIPINJAM` yang dihitung.
@@ -61,3 +96,10 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Alasan: Karena `AsetRequest` menampung seluruh atribut gabungan dalam satu DTO, memberi `@NotNull`/`@NotBlank` langsung pada `kapasitas` atau `spesifikasi` akan menggagalkan pembuatan jenis aset lain.
 - Dampak ke kode: `AsetRequest.java`, `AsetController.buat` (`@Valid`), dan `GlobalExceptionHandler.java`.
 - Tes yang membuktikan: `ValidasiDanGenerikTest.atributKhususJenisLainBolehNullTetapiWajibUntukJenisnyaA11` di `api/src/test/java/id/ac/upb/asetpinjam/api/mahasiswa/ValidasiDanGenerikTest.java`.
+
+## A-12: Pemilihan Repository JDBC vs In-Memory dan Mapping Error Peminjaman
+- Pertanyaan: Bagaimana modul `api` beralih ke `JdbcAsetRepository` dan `JdbcPeminjamanRepository` saat dijalankan dengan PostgreSQL tanpa merusak isolasi tes terbuka minggu 12-13?
+- Keputusan: `JdbcAsetRepository` dan `JdbcPeminjamanRepository` diberi anotasi `@Primary` dan `@ConditionalOnProperty(name = "asetpinjam.penyimpanan", havingValue = "jdbc", matchIfMissing = true)`, sehingga aktif otomatis saat dijalankan lewat `docker compose up` atau `spring-boot:run`. Pada classpath pengujian (`api/src/test/resources/application.properties`), properti `asetpinjam.penyimpanan=memory` mengaktifkan repository in-memory agar tes terbuka minggu 12-13 tetap terisolasi. Untuk endpoint `/api/peminjaman`, `PeminjamanTidakDitemukanException` dipetakan ke 404, `PeminjamanBentrokException` & `StatusTidakSahException` ke 409, dan `KuotaHabisException` ke 400.
+- Alasan: `Minggu13LanjutanApiTest.laporanAsetPerJenisMemakaiStream` menuntut jumlah baris yang bersih terhadap `Minggu12AsetApiTest` dalam satu kali eksekusi suite tes (termasuk di CI yang menyetel `DB_URL`), sementara saat produksi dengan Docker Compose aplikasi wajib memakai PostgreSQL lewat DAO JDBC.
+- Dampak ke kode: `JdbcAsetRepository.java`, `JdbcPeminjamanRepository.java`, `GlobalExceptionHandler.java`, `api/src/main/resources/application.properties`, dan `api/src/test/resources/application.properties`.
+- Tes yang membuktikan: `PeminjamanApiTest` di `api/src/test/java/id/ac/upb/asetpinjam/api/mahasiswa/PeminjamanApiTest.java` serta seluruh `Minggu12AsetApiTest` & `Minggu13LanjutanApiTest`.

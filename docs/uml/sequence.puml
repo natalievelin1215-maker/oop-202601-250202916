@@ -1,54 +1,35 @@
 @startuml
 autonumber
-actor "Aktor / Peminjam" as Pengguna
-participant "Klien / Service" as Klien
-participant "baru: Peminjaman" as Peminjaman
-participant "jadwal: JadwalPeminjaman" as Jadwal
-participant "aset: Aset" as Aset
-participant "daftar: List<Peminjaman>" as Daftar
+actor "Klien HTTP" as Klien
+participant "PeminjamanController" as Ctrl
+participant "PeminjamanService" as Svc
+participant "AsetRepository (JDBC)" as AsetRepo
+participant "JadwalPeminjaman" as Jadwal
+participant "PeminjamanRepository (JDBC)" as PjmRepo
+participant "GlobalExceptionHandler" as Advice
 
-Pengguna -> Klien: Ajukan peminjaman aset
-activate Klien
-
-Klien -> Peminjaman: new Peminjaman(id, peminjam, aset, mulai, selesai)
-activate Peminjaman
-Peminjaman --> Klien: baru (status = DIAJUKAN)
-deactivate Peminjaman
-
-Klien -> Jadwal: ajukan(baru)
+Klien -> Ctrl: POST /api/peminjaman (PeminjamanRequest)
+activate Ctrl
+Ctrl -> Svc: ajukan(req)
+activate Svc
+Svc -> AsetRepo: cariByKode(req.asetKode())
+AsetRepo --> Svc: Optional<Aset>
+Svc -> PjmRepo: semua()
+PjmRepo --> Svc: List<Peminjaman>
+Svc -> Jadwal: ajukan(baru)
 activate Jadwal
-
-Jadwal -> Peminjaman: getAset()
-activate Peminjaman
-Peminjaman --> Jadwal: aset
-deactivate Peminjaman
-
-Jadwal -> Aset: bisaDipinjam()
-activate Aset
-Aset --> Jadwal: true
-deactivate Aset
-
-Jadwal -> Jadwal: bentrok(baru)
-activate Jadwal
-note over Jadwal, Daftar: Memeriksa tumpang tindih waktu untuk aset yang sama
-Jadwal --> Jadwal: statusBentrok
-deactivate Jadwal
-
-alt Skenario Bentrok (statusBentrok == true)
-    note over Jadwal, Klien: Jadwal tumpang tindih pada aset yang sama
-    Jadwal --> Klien: throw PeminjamanBentrokException("Bentrok jadwal peminjaman")
-    Klien --> Pengguna: Notifikasi: Pengajuan ditolak (jadwal bentrok)
-else Skenario Sukses (statusBentrok == false)
-    note over Jadwal, Daftar: Jadwal aman dan tidak tumpang tindih
-    Jadwal -> Daftar: add(baru)
-    activate Daftar
-    Daftar --> Jadwal: void
-    deactivate Daftar
-
-    Jadwal --> Klien: return (sukses)
+alt Bentrok jadwal / Kuota habis
+    Jadwal --> Svc: throw PeminjamanBentrokException / KuotaHabisException
+    Svc --> Advice: propagasi exception
+    Advice --> Klien: 409 Conflict / 400 Bad Request (KesalahanApi)
+else Valid dan tidak bentrok
+    Jadwal --> Svc: ditambahkan ke jadwal
     deactivate Jadwal
-
-    Klien --> Pengguna: Notifikasi: Pengajuan berhasil diajukan (status DIAJUKAN)
+    Svc -> PjmRepo: simpan(baru)
+    PjmRepo --> Svc: tersimpan di PostgreSQL
+    Svc --> Ctrl: PeminjamanResponse (DIAJUKAN)
+    deactivate Svc
+    Ctrl --> Klien: 201 Created + PeminjamanResponse
 end
-deactivate Klien
+deactivate Ctrl
 @enduml

@@ -5,101 +5,25 @@ package id.ac.upb.asetpinjam.kontrak {
     interface DapatDipinjam {
         +bisaDipinjam(): boolean
     }
-
     interface AturanDenda {
         +hitung(aset: Aset, hariTerlambat: int): long
     }
 }
 
 package id.ac.upb.asetpinjam.model {
-    enum StatusAset {
-        TERSEDIA
-        DIPINJAM
-        RUSAK
-    }
-
-    enum Kondisi {
-        BAIK
-        RUSAK_RINGAN
-        RUSAK_BERAT
-    }
-
-    enum JenisAset {
-        RUANG
-        LAPTOP
-        ALAT_LAB
-    }
-
-    enum TingkatRisiko {
-        RENDAH
-        SEDANG
-        TINGGI
-    }
-
-    enum StatusPeminjaman {
-        DIAJUKAN
-        DISETUJUI
-        DITOLAK
-        DIBATALKAN
-        DIPINJAM
-        TERLAMBAT
-        DIKEMBALIKAN
-    }
-
     abstract class Aset {
         -kode: String
         -nama: String
         -status: StatusAset
         -kondisi: Kondisi
-        +Aset(kode: String, nama: String)
-        +getKode(): String
-        +getNama(): String
-        +getStatus(): StatusAset
-        +getKondisi(): Kondisi
-        +setNama(nama: String): void
-        +setStatus(status: StatusAset): void
-        +setKondisi(kondisi: Kondisi): void
         +bisaDipinjam(): boolean
         +{abstract} getJenis(): JenisAset
         +{abstract} hitungDenda(hariTerlambat: int): long
     }
-
-    class Ruang {
-        -kapasitas: int
-        +Ruang(kode: String, nama: String, kapasitas: int)
-        +getKapasitas(): int
-        +getJenis(): JenisAset
-        +hitungDenda(hariTerlambat: int): long
-    }
-
-    class Laptop {
-        -spesifikasi: String
-        -nomorInventaris: String
-        +Laptop(kode: String, nama: String, spesifikasi: String, nomorInventaris: String)
-        +getSpesifikasi(): String
-        +getNomorInventaris(): String
-        +getJenis(): JenisAset
-        +hitungDenda(hariTerlambat: int): long
-    }
-
-    class AlatLab {
-        -laboratorium: String
-        -tingkatRisiko: TingkatRisiko
-        +AlatLab(kode: String, nama: String, laboratorium: String, tingkatRisiko: TingkatRisiko)
-        +getLaboratorium(): String
-        +getTingkatRisiko(): TingkatRisiko
-        +getJenis(): JenisAset
-        +hitungDenda(hariTerlambat: int): long
-    }
-
-    class Peminjam <<record>> {
-        -id: String
-        -nama: String
-        +Peminjam(id: String, nama: String)
-        +id(): String
-        +nama(): String
-    }
-
+    class Ruang
+    class Laptop
+    class AlatLab
+    class Peminjam <<record>>
     class Peminjaman {
         -id: String
         -peminjam: Peminjam
@@ -107,35 +31,24 @@ package id.ac.upb.asetpinjam.model {
         -mulai: LocalDateTime
         -selesai: LocalDateTime
         -status: StatusPeminjaman
-        +Peminjaman(id: String, peminjam: Peminjam, aset: Aset, mulai: LocalDateTime, selesai: LocalDateTime)
-        +getId(): String
-        +getPeminjam(): Peminjam
-        +getAset(): Aset
-        +getMulai(): LocalDateTime
-        +getSelesai(): LocalDateTime
-        +getStatus(): StatusPeminjaman
         +setStatusDariPenyimpanan(status: StatusPeminjaman): void
         +ubahStatus(baru: StatusPeminjaman): void
     }
 }
 
 package id.ac.upb.asetpinjam.denda {
-    class DendaFlat {
-        +hitung(aset: Aset, hariTerlambat: int): long
-    }
-
-    class DendaProgresif {
+    class DendaFlat
+    class DendaProgresif
+    class LayananDenda {
+        -aturan: AturanDenda
+        +LayananDenda(aturan: AturanDenda)
         +hitung(aset: Aset, hariTerlambat: int): long
     }
 }
 
-package id.ac.upb.asetpinjam.katalog {
-    class KatalogAset {
-        -daftar: List<Aset>
-        +tambah(aset: Aset): void
-        +semua(): List<Aset>
-        +cari(kata: String): List<Aset>
-        +cari(kata: String, jenis: JenisAset): List<Aset>
+package id.ac.upb.asetpinjam.factory {
+    class AsetFactory {
+        +{static} buat(jenis: JenisAset, kode: String, nama: String, atribut: String...): Aset
     }
 }
 
@@ -143,10 +56,6 @@ package id.ac.upb.asetpinjam.jadwal {
     class JadwalPeminjaman {
         -daftar: List<Peminjaman>
         -kuotaLaptop: int
-        +JadwalPeminjaman(kuotaLaptop: int)
-        #kuotaLaptop(): int
-        #daftarMutable(): List<Peminjaman>
-        +tambah(p: Peminjaman): void
         +bentrok(baru: Peminjaman): boolean
         +semuaUrutMulai(): List<Peminjaman>
         +perAset(): Map<String, List<Peminjaman>>
@@ -155,26 +64,73 @@ package id.ac.upb.asetpinjam.jadwal {
     }
 }
 
-DapatDipinjam <|.. Aset
-AturanDenda <|.. DendaFlat
-AturanDenda <|.. DendaProgresif
+package id.ac.upb.asetpinjam.dao {
+    interface AsetDAO
+    interface PeminjamanDAO
+    class JdbcAsetDAO
+    class JdbcPeminjamanDAO
+}
 
+package id.ac.upb.asetpinjam.api.aset {
+    interface AsetRepository
+    class JdbcAsetRepository
+    class InMemoryAsetRepository
+    class AsetService
+    class AsetController
+}
+
+package id.ac.upb.asetpinjam.api.peminjaman {
+    interface PeminjamanRepository
+    class JdbcPeminjamanRepository
+    class InMemoryPeminjamanRepository
+    class PeminjamanService
+    class PeminjamanController
+}
+
+package id.ac.upb.asetpinjam.api.laporan {
+    class LaporanController
+}
+
+package id.ac.upb.asetpinjam.api.error {
+    class GlobalExceptionHandler
+}
+
+DapatDipinjam <|.. Aset
 Aset <|-- Ruang
 Aset <|-- Laptop
 Aset <|-- AlatLab
 
-Aset "1" --> "1" StatusAset
-Aset "1" --> "1" Kondisi
-AlatLab "1" --> "1" TingkatRisiko
+AturanDenda <|.. DendaFlat
+AturanDenda <|.. DendaProgresif
+LayananDenda o-- AturanDenda
 
+AsetDAO <|.. JdbcAsetDAO
+PeminjamanDAO <|.. JdbcPeminjamanDAO
+JdbcPeminjamanDAO --> AsetDAO
+JdbcAsetDAO ..> AsetFactory
+
+AsetRepository <|.. JdbcAsetRepository
+AsetRepository <|.. InMemoryAsetRepository
+JdbcAsetRepository *-- JdbcAsetDAO
+
+PeminjamanRepository <|.. JdbcPeminjamanRepository
+PeminjamanRepository <|.. InMemoryPeminjamanRepository
+JdbcPeminjamanRepository *-- JdbcPeminjamanDAO
+JdbcPeminjamanRepository --> AsetRepository
+
+AsetController --> AsetService
+AsetService --> AsetRepository
+AsetService ..> AsetFactory
+
+PeminjamanController --> PeminjamanService
+PeminjamanService --> AsetRepository
+PeminjamanService --> PeminjamanRepository
+PeminjamanService ..> JadwalPeminjaman
+PeminjamanService ..> LayananDenda
+
+LaporanController --> AsetRepository
 Peminjaman "1" --> "1" Peminjam
 Peminjaman "1" --> "1" Aset
-Peminjaman "1" --> "1" StatusPeminjaman
-
-KatalogAset "1" o-- "*" Aset
 JadwalPeminjaman "1" o-- "*" Peminjaman
-
-AturanDenda ..> Aset
-KatalogAset ..> JenisAset
 
 @enduml
